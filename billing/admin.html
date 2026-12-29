@@ -9,9 +9,9 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Admin Dashboard - HandyWorks Billing</title>
-    <link rel="stylesheet" href="../css/style.css?v=20261020v2">
-    <script src="../js/config.js?v=20261020v2"></script>
-    <script src="../js/header-footer.js?v=20261020v2" defer></script>
+    <link rel="stylesheet" href="../css/style.css?v=20261229v1">
+    <script src="../js/config.js?v=20261229v1"></script>
+    <script src="../js/header-footer.js?v=20261229v1" defer></script>
     <link rel="icon" type="image/gif" href="../images/logos/cropped-hwlogo.gif">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
@@ -619,19 +619,19 @@
                     <div class="value" id="totalUsers">0</div>
                 </div>
                 <div class="stat-card">
-                    <h3>No Invoice (2026)</h3>
+                    <h3 id="noInvoiceStatLabel">No Invoice</h3>
                     <div class="value" id="noInvoiceCount" style="color: #666;">0</div>
                 </div>
                 <div class="stat-card pending">
-                    <h3>Pending (2026)</h3>
+                    <h3 id="pendingStatLabel">Pending</h3>
                     <div class="value" id="pendingCount">0</div>
                 </div>
                 <div class="stat-card paid">
-                    <h3>Paid (2026)</h3>
+                    <h3 id="paidStatLabel">Paid</h3>
                     <div class="value" id="paidCount">0</div>
                 </div>
                 <div class="stat-card overdue">
-                    <h3>Overdue (2026)</h3>
+                    <h3 id="overdueStatLabel">Overdue</h3>
                     <div class="value" id="overdueCount">0</div>
                 </div>
             </div>
@@ -642,14 +642,14 @@
                 </div>
                 <select class="filter-select" id="statusFilter">
                     <option value="all">All Status</option>
-                    <option value="no-invoice">No Invoice (2026)</option>
+                    <option value="no-invoice" id="noInvoiceFilterOption">No Invoice</option>
                     <option value="pending">Pending</option>
                     <option value="paid">Paid</option>
                     <option value="overdue">Overdue</option>
                 </select>
                 <select class="filter-select" id="userStatusFilter">
+                    <option value="A" selected>Active Only</option>
                     <option value="all">All Users</option>
-                    <option value="A">Active Only</option>
                     <option value="I">Inactive Only</option>
                 </select>
                 <button class="btn btn-primary" id="generateBillButton">Generate Bill</button>
@@ -1009,7 +1009,7 @@
         <!-- Footer content will be inserted by header-footer.js -->
     </footer>
 
-    <script src="../js/admin-dashboard.js?v=20261020v2"></script>
+    <script src="../js/admin-dashboard.js?v=20261229v1"></script>
 </body>
 </html>
 

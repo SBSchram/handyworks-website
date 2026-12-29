@@ -47,6 +47,28 @@
     const paidCountEl = document.getElementById('paidCount');
     const pendingCountEl = document.getElementById('pendingCount');
     const overdueCountEl = document.getElementById('overdueCount');
+
+    // Billing period runs December to November. In December, the billing year is next year.
+    function getBillingYear() {
+        const now = new Date();
+        return now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+    }
+
+    function applyBillingYearLabels() {
+        const year = getBillingYear();
+        const noInvoiceStatLabel = document.getElementById('noInvoiceStatLabel');
+        const pendingStatLabel = document.getElementById('pendingStatLabel');
+        const paidStatLabel = document.getElementById('paidStatLabel');
+        const overdueStatLabel = document.getElementById('overdueStatLabel');
+        const noInvoiceFilterOption = document.getElementById('noInvoiceFilterOption');
+        if (noInvoiceStatLabel) noInvoiceStatLabel.textContent = `No Invoice (${year})`;
+        if (pendingStatLabel) pendingStatLabel.textContent = `Pending (${year})`;
+        if (paidStatLabel) paidStatLabel.textContent = `Paid (${year})`;
+        if (overdueStatLabel) overdueStatLabel.textContent = `Overdue (${year})`;
+        if (noInvoiceFilterOption) noInvoiceFilterOption.textContent = `No Invoice (${year})`;
+    }
+
+    applyBillingYearLabels();
     
     // Check authentication
     auth.onAuthStateChanged((user) => {
@@ -228,13 +250,7 @@
                 // Sort invoices by year (newest first)
                 user.invoices.sort((a, b) => (b.year || 0) - (a.year || 0));
                 
-                // Calculate current billing year (December to November period)
-                // Billing period runs Dec YYYY to Nov YYYY+1, so billing year = year that contains November
-                const now = new Date();
-                const currentYear = now.getFullYear();
-                const currentMonth = now.getMonth(); // 0-11 (0 = January, 11 = December)
-                // If we're in December, billing year = next year. Otherwise, billing year = current year
-                const targetYear = currentMonth === 11 ? currentYear + 1 : currentYear;
+                const targetYear = getBillingYear();
                 
                 // Find invoice for current billing year
                 user.invoice2026 = user.invoices.find(inv => inv.year === targetYear) || null;
@@ -300,9 +316,6 @@
                 // If last names are the same, sort by first name
                 return aFname.localeCompare(bFname);
             });
-            
-            // Update stats
-            updateStats();
             
             // Apply filters and display
             filterUsers();
@@ -376,6 +389,11 @@
             
             return true;
         });
+
+        const statusScopedUsers = allUsers.filter(user =>
+            userStatusFilterValue === 'all' || user.status === userStatusFilterValue
+        );
+        updateStats(statusScopedUsers);
         
         displayUsers();
     }
@@ -424,6 +442,9 @@
             // Sort invoices oldest to newest
             activeInvoices.sort((a, b) => (a.year || 0) - (b.year || 0));
             
+            const billingYear = getBillingYear();
+            const hasCurrentYearInvoice = activeInvoices.some(inv => Number(inv.year) === billingYear);
+
             if (activeInvoices.length === 0) {
                 // No invoices - show one row with Generate Invoice button
                 const row = document.createElement('tr');
@@ -617,6 +638,29 @@
                         });
                     }
                 });
+
+                if (!hasCurrentYearInvoice) {
+                    const generateRow = document.createElement('tr');
+                    if (isUnpaid) {
+                        generateRow.className = 'unpaid-row';
+                    }
+                    const cellPadding = isUnpaid ? '0.4rem 0.4rem' : '0.5rem 0.5rem';
+                    generateRow.innerHTML = `
+                        <td style="padding: ${cellPadding};"></td>
+                        <td style="padding: ${cellPadding}; display: none;"></td>
+                        <td style="padding: ${cellPadding}; padding-left: 0.4rem; color: #666;">No ${billingYear} invoice</td>
+                        <td style="text-align: right; padding: 0.25rem 0.5rem;">$0.00</td>
+                        <td style="text-align: right; padding: 0.25rem 0.5rem;">$0.00</td>
+                        <td style="text-align: right; padding: 0.25rem 0.5rem;">$0.00</td>
+                        <td style="padding: ${cellPadding};">
+                            <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"
+                                    onclick="generateBillForUser('${user.acct_num}', '${fullName}')">
+                                Generate Invoice
+                            </button>
+                        </td>
+                    `;
+                    usersTableBody.appendChild(generateRow);
+                }
             }
         });
     }
@@ -683,13 +727,14 @@
     }
     
     // Update statistics
-    function updateStats() {
-        totalUsersEl.textContent = allUsers.length;
+    function updateStats(users) {
+        const list = users || allUsers;
+        totalUsersEl.textContent = list.length;
         
-        const noInvoice = allUsers.filter(u => u.paymentStatus === 'no-invoice').length;
-        const pending = allUsers.filter(u => u.paymentStatus === 'pending').length;
-        const paid = allUsers.filter(u => u.paymentStatus === 'paid').length;
-        const overdue = allUsers.filter(u => u.paymentStatus === 'overdue').length;
+        const noInvoice = list.filter(u => u.paymentStatus === 'no-invoice').length;
+        const pending = list.filter(u => u.paymentStatus === 'pending').length;
+        const paid = list.filter(u => u.paymentStatus === 'paid').length;
+        const overdue = list.filter(u => u.paymentStatus === 'overdue').length;
         
         noInvoiceCountEl.textContent = noInvoice;
         pendingCountEl.textContent = pending;
@@ -2392,15 +2437,7 @@ ${bodyContent}
         }
         
         // Get form values
-        // Billing period runs December to November (e.g., Dec 2025 - Nov 2026 = billing year 2026)
-        const now = new Date();
-        const currentYear = now.getFullYear();
-        const currentMonth = now.getMonth(); // 0-11 (0 = January, 11 = December)
-        
-        // If we're in December (month 11), we're starting the new billing year (Dec YYYY - Nov YYYY+1)
-        // If we're in January-November (months 0-10), we're still in the current billing year (Dec YYYY-1 - Nov YYYY)
-        // Billing year = the year that contains November (the end of the period)
-        const billingYear = currentMonth === 11 ? currentYear + 1 : currentYear;
+        const billingYear = getBillingYear();
         
         const invoiceData = {
             acct_num: currentUser.acct_num,

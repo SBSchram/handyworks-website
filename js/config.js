@@ -1,7 +1,7 @@
 // Configuration file for DRY principle
 // Single source of truth for cache busting and other settings
 window.HandyWorksConfig = {
-    version: '20261020v2',
+    version: '20261229v1',
     cacheBust: true,
     
     // Header configuration
